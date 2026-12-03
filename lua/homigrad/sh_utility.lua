@@ -882,6 +882,14 @@ local IsValid = IsValid
 --\\ Suicide
 	if SERVER then
 		concommand.Add("suicide", function(ply)
+			if hg.WorkshopBuild then
+				if ply.suiciding then
+					ply.suiciding = false
+				end
+
+				return
+			end
+
 			ply.suiciding = !ply.suiciding
 		end)
 	end

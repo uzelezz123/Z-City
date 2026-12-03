@@ -1092,6 +1092,18 @@ if CLIENT then
 end
 
 hook.Add("Player Think", "suicidingaa", function(ply)
+	if hg.WorkshopBuild then
+		if SERVER and ply:GetNWBool("suiciding", false) then
+			ply:SetNWBool("suiciding", false)
+		end
+
+		if CLIENT and ply.suiciding then
+			ply.suiciding = false
+		end
+
+		return
+	end
+
 	if SERVER then
 		ply:SetNWBool("suiciding", ply.suiciding)
 	end

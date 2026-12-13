@@ -94,9 +94,21 @@ function MODE:PostDrawTranslucentRenderables(bDepth, bSkybox, isDraw3DSkybox)
 	end
 	--zonemodel:DrawModel()
 end
-
+local dtime = nil
 function MODE:RenderScreenspaceEffects()
-	
+	if not lply:Alive() then
+		dtime = dtime or CurTime()
+		local elapsed = CurTime() - dtime
+		local alpha = 0
+		if elapsed > 6 then
+			alpha = math.Clamp((elapsed - 6) / 4, 0, 1)
+		end
+		if alpha < 1 then
+			DrawColorModify({["$pp_colour_colour"] = alpha})
+		end
+	else
+		dtime = nil
+	end
     if zb.ROUND_START + 7.5 < CurTime() then return end
 	
     local fade = math.Clamp(zb.ROUND_START + 7.5 - CurTime(),0,1)
@@ -104,12 +116,103 @@ function MODE:RenderScreenspaceEffects()
     surface.SetDrawColor(0,0,0,255 * fade)
     surface.DrawRect(-1,-1,ScrW() + 1,ScrH() + 1)
 end
-
+surface.CreateFont("ZB_SFDFontSmall", {
+	font = "Ari-W9500", --use sfd font here...
+	size = ScreenScale(8),
+	extended = true,
+	weight = 600,
+})
+surface.CreateFont("ZB_SFDFontWin", {
+	font = "Ari-W9500", --use sfd font here...
+	size = ScreenScale(24),
+	extended = true,
+	weight = 800,
+})
+surface.CreateFont("ZB_SFDFontMedium", {
+	font = "Ari-W9500", --use sfd font here...
+	size = ScreenScale(12),
+	extended = true,
+	weight = 600,
+})
+local wepbl = {
+	["weapon_walkie_talkie"] = true,
+	["weapon_hands_sh"] = true,
+	["weapon_hg_coolhands"] = true,
+	["weapon_hg_snowball"] = true
+}
+local wonply = nil
+local lhealth = IsValid(lply) and lply:Health()/100 or nil
+local gradup    = Material("vgui/gradient-u")
+local graddown  = Material("vgui/gradient-d")
+local gradleft  = Material("vgui/gradient-l")
+local gradright = Material("vgui/gradient-r")
 function MODE:HUDPaint()
+	if roundend then
+		local txt = string.upper((wonply and wonply:GetPlayerName() or "Nobody").."\nwins!")
+		draw.DrawText(txt,"ZB_SFDFontWin",ScrW() / 1.99,ScrH()/7.8,Color(20,20,20),TEXT_ALIGN_CENTER,TEXT_ALIGN_TOP)
+		draw.DrawText(txt,"ZB_SFDFontWin",ScrW() / 2,ScrH()/8,(CurTime() % 0.6) < (0.6 / 2) and Color(255,255,255) or Color(242,226,25),TEXT_ALIGN_CENTER,TEXT_ALIGN_TOP)
+	end
 	if zb.ROUND_START + 5 > CurTime() then
 		draw.SimpleText( string.FormattedTime(zb.ROUND_START + 5 - CurTime(), "%02i:%02i:%02i"	), "ZB_HomicideMedium", sw * 0.5, sh * 0.75, Color(255,55,55), TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER)
 	else
 		local ply = LocalPlayer()
+		if ply:Alive() and ply.organism.superfighter then
+			local shp = ply:Health()/100
+			local cur = ply.organism.stamina[1]
+    		local max = ply.organism.stamina["range"] * 180
+			local meh = cur/(max/100)
+			local stam = math.Clamp(meh,0,1)
+			surface.SetDrawColor(0,0,0,185)
+			surface.DrawRect(ScrW() / 390, ScrH()/100, ScrW()/6, ScrH()/6)
+			surface.SetDrawColor(0,0,0,185)
+			surface.DrawRect(ScrW() / 45, ScrH()/19, ScrW()/8, ScrH()/40)
+			if lhealth ~= shp then
+				surface.SetDrawColor(255,255,255) --REALISTIC IMPACT FREMESSS SIGMA
+				lhealth = shp
+			else
+				surface.SetDrawColor(255 * (1 - shp),255 * shp,0,255)
+			end
+			surface.DrawRect(ScrW() / 45, ScrH()/20, ScrW()/8*shp, ScrH()/36)
+			surface.SetDrawColor(150,150,150,85)
+			surface.DrawRect(ScrW() / 45, ScrH()/20, ScrW()/8*shp, ScrH()/60)
+			surface.SetDrawColor(255,255,255,85)
+			surface.DrawOutlinedRect(ScrW() / 46, ScrH()/20.5, ScrW()/7.9, ScrH()/32,2)
+			surface.SetDrawColor(0,0,0,185)
+			surface.DrawRect(ScrW() / 45, ScrH()/9.95, ScrW()/8, ScrH()/40)
+			surface.SetDrawColor(255,255,255)
+			surface.DrawRect(ScrW() / 45, ScrH()/10, ScrW()/8*stam, ScrH()/35)
+			surface.SetDrawColor(255,255,255,85)
+			surface.DrawOutlinedRect(ScrW() / 46, ScrH()/10.235, ScrW()/7.9, ScrH()/32,2)
+			surface.SetFont("ZB_SFDFontSmall")
+			surface.SetTextPos(ScrW()/17.5,ScrH()/88)
+			surface.SetTextColor(0,0,0)
+			surface.DrawText(ply:Nick())
+			surface.SetFont("ZB_SFDFontSmall")
+			surface.SetTextPos(ScrW()/18,ScrH()/100)
+			surface.SetTextColor(255,255,255)
+			surface.DrawText(ply:Nick())
+			if IsValid(lply:GetActiveWeapon()) and not wepbl[lply:GetActiveWeapon():GetClass()] and language.GetPhrase(lply:GetActiveWeapon():GetPrintName()) then
+				surface.SetDrawColor(125,28,2)
+				surface.DrawRect(ScrW() / 180, ScrH()/6.7, ScrW()/6.25, ScrH()/45)
+				surface.SetFont("ZB_SFDFontSmall")
+				surface.SetTextPos(ScrW()/120,ScrH()/6.665)
+				surface.SetTextColor(0,0,0)
+				surface.DrawText(language.GetPhrase(lply:GetActiveWeapon():GetPrintName()))
+				surface.SetFont("ZB_SFDFontSmall")
+				surface.SetTextPos(ScrW()/170,ScrH()/6.68)
+				surface.SetTextColor(255,255,255)
+				surface.DrawText(language.GetPhrase(lply:GetActiveWeapon():GetPrintName()))
+			end
+		end
+
+
+		if dtime then
+			local elapsed = CurTime() - dtime
+			if elapsed <= 6 and (CurTime() % 0.8) < (0.8 / 2) then
+				draw.SimpleText("YOU ARE DEAD","ZB_SFDFontSmall",ScrW() / 1.9975,ScrH() - 99.25,Color(20,20,20),TEXT_ALIGN_CENTER,TEXT_ALIGN_BOTTOM)
+				draw.SimpleText("YOU ARE DEAD","ZB_SFDFontSmall",ScrW() / 2,ScrH() - 100,Color(216,96,113),TEXT_ALIGN_CENTER,TEXT_ALIGN_BOTTOM)
+			end
+		end
 		if IsValid(dmmusic) then
 			if dmmusic:GetTime() >= (dmmusic:GetLength() - 1) then
 				restartMusic()
@@ -147,11 +250,18 @@ function MODE:HUDPaint()
 		surface.SetDrawColor(255 * (1 - health),255 * health,0,255)
 		surface.DrawRect(posscr.x - width / 2, posscr.y - height, width * health, height)
 		
-		surface.SetTextColor(255,255,255,255)
-		surface.SetFont("ScoreboardDefault")
+		surface.SetTextColor(0,0,0)
+		surface.SetFont("ZB_SFDFontMedium")
 		local txt = ply:Name()
 		local w, h = surface.GetTextSize(txt)
-		surface.SetTextPos(posscr.x - w / 2, posscr.y - h * 1 - height)
+		local x,y = posscr.x - w / 2, posscr.y - h * 1 - height
+		surface.SetTextPos(x, y)
+		surface.DrawText(txt)
+		surface.SetTextColor(255,255,255)
+		surface.SetFont("ZB_SFDFontMedium")
+		local txt = ply:Name()
+		local w, h = surface.GetTextSize(txt)
+		surface.SetTextPos(posscr.x - w / 1.85, y)
 		surface.DrawText(txt)
 		--draw.DrawText(txt, "ScoreboardDefault", posscr.x, posscr.y - h * 1 - height, color_white, TEXT_ALIGN_CENTER )
 	end
@@ -175,7 +285,7 @@ function MODE:HUDPaint()
 end
 
 local CreateEndMenu = nil
-local wonply = nil
+
 
 net.Receive("supfight_end",function()
 	local ent = net.ReadEntity()
@@ -194,8 +304,8 @@ net.Receive("supfight_end",function()
 		
 		MODE.SoundStation = nil
 	end
-	
-    CreateEndMenu()
+	surface.PlaySound("ambient/alarms/warningbell1.wav")
+    --CreateEndMenu()
 end)
 
 local colGray = Color(85,85,85,255)
